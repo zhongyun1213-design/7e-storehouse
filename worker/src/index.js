@@ -1,5 +1,6 @@
 import { sendPush, parseSubscription } from './webpush.js';
 import { canvasItemsFromIcs, mergeCanvasItems } from './canvas.js';
+import { blackboardItemsFromIcs, mergeBlackboardItems } from './blackboard.js';
 import { buildIcs } from './ics.js';
 
 const HKT_OFFSET = 8 * 60 * 60 * 1000;
@@ -100,6 +101,47 @@ export async function syncCanvas(env, now = Date.now()) {
   const result = mergeCanvasItems(state, incoming, now);
   if (result.created || result.updated) await saveState(env, state);
   return { ok: true, ...result };
+}
+
+/** Blackboard iCal is a credential: read it only from a Worker secret. */
+export async function syncBlackboard(env, now = Date.now()) {
+  if (!env.BLACKBOARD_ICS_URL) return { ok: false, reason: 'no-feed' };
+  let url;
+  try { url = new URL(env.BLACKBOARD_ICS_URL.replace(/^webcal:/i, 'https:')); } catch {
+    throw new Error('Blackboard 日历链接格式不正确');
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'learn.polyu.edu.hk' || url.username || url.password) {
+    throw new Error('请使用 learn.polyu.edu.hk 的 HTTPS 外部日历链接');
+  }
+  let res;
+  try {
+    res = await fetch(url.href, {
+      headers: {
+        Accept: 'text/calendar,text/plain,*/*',
+        'User-Agent': 'Mozilla/5.0 (compatible; PolyUMemo/2.8)',
+        'Cache-Control': 'no-cache'
+      },
+      redirect: 'manual', signal: AbortSignal.timeout(10000)
+    });
+  } catch { throw new Error('无法获取 Blackboard 日历：连接超时或链接跳转，请检查外部日历链接'); }
+  if (!res.ok) throw new Error(`拉取 Blackboard 日历失败 ${res.status}，请检查订阅链接是否有效`);
+  const { items, warnings } = blackboardItemsFromIcs(await res.text(), now);
+  const state = await loadState(env);
+  const result = mergeBlackboardItems(state, items, now);
+  if (result.created || result.updated) await saveState(env, state);
+  return { ok: true, ...result, warnings };
+}
+
+export async function maybeSyncBlackboard(env, now = Date.now()) {
+  if (!env.BLACKBOARD_ICS_URL) return;
+  const hkt = new Date(now + HKT_OFFSET);
+  if (hkt.getUTCHours() !== 7) return;
+  const key = `blackboard:${hkt.toISOString().slice(0, 10)}`;
+  if (await env.SENT.get(key)) return;
+  try {
+    const result = await syncBlackboard(env, now);
+    await env.SENT.put(key, JSON.stringify(result), { expirationTtl: 7 * 86400 });
+  } catch (err) { console.warn('blackboard sync failed', String(err)); }
 }
 
 /** 每天香港时间 7 点跑一次，用 KV 记当天已跑过。 */
@@ -275,6 +317,12 @@ export default {
       }
     }
 
+    if (url.pathname === '/blackboard' && request.method === 'POST') {
+      try { return json(await syncBlackboard(env)); } catch (err) {
+        return json({ ok: false, error: String(err.message || err) }, 500);
+      }
+    }
+
     if (url.pathname === '/calendar.ics') {
       const token = url.searchParams.get('t') || '';
       if (!env.CALENDAR_TOKEN || token !== env.CALENDAR_TOKEN) {
@@ -295,6 +343,10 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runDue(env).catch((err) => console.error('runDue failed', String(err))));
-    ctx.waitUntil(maybeSyncCanvas(env));
+    // Both importers write the same Gist; don't start them in parallel.
+    ctx.waitUntil((async () => {
+      await maybeSyncCanvas(env);
+      await maybeSyncBlackboard(env);
+    })());
   }
 };

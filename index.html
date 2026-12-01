@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="styles.css?v=2.7.1-2026-11-05">
+<link rel="stylesheet" href="styles.css?v=2.8.0-2026-12-02">
 </head>
 <body>
 <div class="app">
@@ -241,6 +241,8 @@
     </div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <button type="button" class="btn ghost block" id="canvasSyncBtn">从 Canvas 拉作业</button>
+    <button type="button" class="btn ghost block" id="blackboardSyncBtn">从 Blackboard 拉作业</button>
+    <p class="setting-desc" id="blackboardStatus" role="status">接入后每天香港时间 07:00 自动导入 Blackboard 日历，也可手动拉取。包含日历中的作业及其他事项；公告中的任务不会自动识别，提交状态需自行勾选。</p>
     <button type="button" class="btn ghost block" id="installBtn" hidden>安装到桌面 / 主屏幕</button>
     <button type="button" class="btn ghost block" id="checkUpdateBtn">检查更新</button>
   </section>
@@ -270,6 +272,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="qrcode.js"></script>
-<script type="module" src="app.js?v=2.7.1-2026-11-05"></script>
+<script type="module" src="app.js?v=2.8.0-2026-12-02"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 import { mergeStates } from './sync-core.js';
 import { buildSyncLink, parseSyncHash } from './sync-link.js';
 import { BUILD } from './version.js';
-import { pushSupported, isStandalone, workerUrl, currentSubscription, enablePush, disablePush, sendTestPush, triggerCanvasSync } from './push-client.js';
+import { pushSupported, isStandalone, workerUrl, currentSubscription, enablePush, disablePush, sendTestPush, triggerCanvasSync, triggerBlackboardSync } from './push-client.js';
 
 const STORAGE_KEY = 'polyu-memo.v2';
 const LEGACY_KEY = 'hkcd.v1';
@@ -84,6 +84,8 @@ const els = {
   qrCanvas: $('qrCanvas'),
   aboutLine: $('aboutLine'),
   canvasSyncBtn: $('canvasSyncBtn'),
+  blackboardSyncBtn: $('blackboardSyncBtn'),
+  blackboardStatus: $('blackboardStatus'),
   checkUpdateBtn: $('checkUpdateBtn'),
   calendarBtn: $('calendarBtn'),
   calendarStatus: $('calendarStatus'),
@@ -200,6 +202,7 @@ function normalizeItem(raw, index = 0) {
     time: /^\d{2}:\d{2}$/.test(raw.time || '') ? raw.time : '',
     lead: Number.isFinite(Number(raw.lead)) && Number(raw.lead) >= 0 ? Number(raw.lead) : 30,
     canvasUid: typeof raw.canvasUid === 'string' ? raw.canvasUid : '',
+    blackboardUid: typeof raw.blackboardUid === 'string' ? raw.blackboardUid : '',
     done: Boolean(raw.done),
     createdAt: Number(raw.createdAt) || Date.now(),
     updatedAt: Number(raw.updatedAt) || Number(raw.createdAt) || Date.now()
@@ -1223,6 +1226,7 @@ async function onPushTest() {
 
 async function onCanvasSync() {
   els.canvasSyncBtn.disabled = true;
+  els.blackboardSyncBtn.disabled = true;
   els.canvasSyncBtn.textContent = '正在从 Canvas 拉取…';
   try {
     const result = await triggerCanvasSync();
@@ -1236,11 +1240,39 @@ async function onCanvasSync() {
     toast(err.message || '拉取 Canvas 失败');
   } finally {
     els.canvasSyncBtn.disabled = false;
+    els.blackboardSyncBtn.disabled = false;
     els.canvasSyncBtn.textContent = '从 Canvas 拉作业';
   }
 }
 
 /* ---------------- 日历订阅 ---------------- */
+
+async function onBlackboardSync() {
+  els.blackboardSyncBtn.disabled = true;
+  els.canvasSyncBtn.disabled = true;
+  els.blackboardSyncBtn.textContent = '正在从 Blackboard 拉取…';
+  try {
+    const result = await triggerBlackboardSync();
+    if (!result?.ok) {
+      els.blackboardStatus.textContent = result?.reason === 'no-feed'
+        ? '尚未接入：在 Blackboard 网页日历中复制外部日历链接，配置到 Worker 的 BLACKBOARD_ICS_URL 后再拉取。'
+        : (result?.error || '拉取失败，请稍后重试');
+      return;
+    }
+    await syncNow(true);
+    const warnings = result.warnings || {};
+    const warningText = (warnings.invalid || warnings.recurring)
+      ? `；另有 ${warnings.invalid || 0} 条日期或字段无法识别、${warnings.recurring || 0} 条重复事件未导入，请到 Blackboard 核对` : '';
+    els.blackboardStatus.textContent = `已写入云端：新增 ${result.created} 条，更新 ${result.updated} 条，跳过 ${result.skipped} 条${warningText}。手机电脑需开启同一 Gist 同步后查看。`;
+    toast('Blackboard 日历拉取完成');
+  } catch (err) {
+    els.blackboardStatus.textContent = err.message || '拉取 Blackboard 失败';
+  } finally {
+    els.blackboardSyncBtn.disabled = false;
+    els.canvasSyncBtn.disabled = false;
+    els.blackboardSyncBtn.textContent = '从 Blackboard 拉作业';
+  }
+}
 
 function calendarFeedUrl() {
   const base = workerUrl();
@@ -1460,6 +1492,7 @@ function wire() {
   els.checkUpdateBtn.addEventListener('click', () => checkForUpdate(true));
   els.calendarBtn.addEventListener('click', onCalendarSubscribe);
   els.canvasSyncBtn.addEventListener('click', onCanvasSync);
+  els.blackboardSyncBtn.addEventListener('click', onBlackboardSync);
   els.installBtn.addEventListener('click', onInstallClick);
   els.exportBtn.addEventListener('click', exportData);
   els.importBtn.addEventListener('click', () => els.importFile.click());

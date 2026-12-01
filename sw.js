@@ -1,4 +1,4 @@
-const CACHE = 'polyu-memo-v7';
+const CACHE = 'polyu-memo-v8';
 const ASSETS = [
   './',
   'index.html',

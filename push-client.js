@@ -114,3 +114,7 @@ export async function sendTestPush() {
 export async function triggerCanvasSync() {
   return post('/canvas', {});
 }
+
+export async function triggerBlackboardSync() {
+  return post('/blackboard', {});
+}

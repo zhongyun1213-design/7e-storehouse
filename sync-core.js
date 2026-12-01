@@ -35,7 +35,8 @@ export function mergeCollection(localItems = [], remoteItems = [], localTomb = {
   const cutoff = now - 90 * DAY;
   const prunedTomb = {};
   for (const [id, ts] of Object.entries(tombstones)) {
-    if (tsOf(ts) >= cutoff) prunedTomb[id] = tsOf(ts);
+    // Imported Blackboard UIDs may remain in the feed for over 90 days.
+    if (tsOf(ts) >= cutoff || (id.startsWith('bb-') && tsOf(ts) > 0)) prunedTomb[id] = tsOf(ts);
   }
 
   return { items, tombstones: prunedTomb };
