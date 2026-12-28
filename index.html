@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="styles.css?v=2.9.0-2026-12-29">
+<link rel="stylesheet" href="styles.css?v=2.10.0-2026-12-29">
 </head>
 <body>
 <div class="app">
@@ -41,7 +41,7 @@
     <button type="button" role="tab" id="tab-countdown" aria-selected="true" aria-controls="view-countdown" data-tab="countdown">倒计时</button>
     <button type="button" role="tab" id="tab-memos" aria-selected="false" aria-controls="view-memos" data-tab="memos">备忘<span class="tab-badge" id="memoBadge" hidden></span></button>
     <button type="button" role="tab" id="tab-mail" aria-selected="false" aria-controls="view-mail" data-tab="mail">邮件<span class="tab-dot" id="mailDot" hidden></span></button>
-    <button type="button" role="tab" id="tab-plan" aria-selected="false" aria-controls="view-plan" data-tab="plan">计划</button>
+    <button type="button" role="tab" id="tab-plan" aria-selected="false" aria-controls="view-plan" data-tab="plan">计划<span id="waBadge" hidden></span></button>
   </nav>
 
   <section class="view" id="view-countdown" role="tabpanel" aria-labelledby="tab-countdown">
@@ -86,6 +86,12 @@
     <main id="mailList" class="mail-list" aria-live="polite"></main>
   </section>
   <section class="view" id="view-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <section class="plan-box" id="waInbox">
+      <div class="week-title"><h3>群通知待确认<span id="waCount"></span></h3><button class="btn" id="waRefresh">刷新</button></div>
+      <p class="plan-caption" id="waEmpty">暂无新通知。确认后才会加入倒计时。</p>
+      <div id="waCards"></div>
+      <button class="btn ghost" id="waSetup">WhatsApp 助手设置</button>
+    </section>
     <div class="section-head"><h2>七日负荷</h2><button class="btn" id="openChat">导入 WhatsApp</button></div>
     <section class="week-card">
       <div class="week-title"><span>七天预计用时</span><span id="weekRisk"></span></div>
@@ -232,6 +238,22 @@
     <button type="button" class="icon-btn small" data-close="settingsDialog" aria-label="关闭">✕</button>
   </div>
 
+  <details class="setting" id="waSettings">
+    <summary>WhatsApp 后台助手</summary>
+    <p class="plan-caption">先双击 Windows 桌面上的「PolyU Memo WhatsApp」，再连接并核对配对码。电脑重启后需再次启动助手。手机可在「计划」确认通知。</p>
+    <button class="btn" type="button" id="pairWa">连接这台电脑</button>
+    <p class="plan-caption" id="waStatus" role="status"></p>
+    <div id="waFields" hidden>
+      <label class="field"><span>指定群聊 · 每行一个完整群名</span><textarea rows="3" id="waGroups" autocomplete="off" placeholder="与 WhatsApp 显示的名称一致"></textarea></label>
+      <h3>与我有关的线索 · 选填</h3>
+      <div class="field-row" id="waProfile"></div>
+      <label class="field"><span>DeepSeek API Key · 仅在这台电脑加密保存</span><input type="password" id="waKey" autocomplete="new-password"></label>
+      <p class="plan-caption">仅筛选 Windows 收到的新通知预览。静音、隐藏正文或无法识别群名时可能漏收。不会读取历史聊天。</p>
+      <p class="plan-caption">指定群的候选正文、群名和上述线索会发送至 DeepSeek，按你的 API 用量计费。摘要和时间写入已绑定的非公开 Gist，忽略后仍可能留在版本历史中。</p>
+      <label class="wa-toggle"><input type="checkbox" id="waEnabled">开启后台筛选</label>
+      <div class="plan-actions"><button class="btn ghost" id="forgetWa">清除本机配置</button><button class="btn primary" id="saveWa">保存设置</button></div>
+    </div>
+  </details>
   <section class="setting">
     <h3>外观</h3>
     <div class="segmented" id="themeSegmented" role="group" aria-label="主题">
@@ -318,6 +340,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="qrcode.js"></script>
-<script type="module" src="app.js?v=2.9.0-2026-12-29"></script>
+<script type="module" src="app.js?v=2.10.0-2026-12-29"></script>
 </body>
 </html>

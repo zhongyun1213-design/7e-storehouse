@@ -1,5 +1,6 @@
 'use strict';
 
+import { initWhatsApp } from './wa-view.js';
 import { mountPlanner } from './planner-view.js';
 import { mergeStates } from './sync-core.js';
 import { buildSyncLink, parseSyncHash } from './sync-link.js';
@@ -185,6 +186,7 @@ function defaultState() {
     version: 2,
     items: [],
     memos: [],
+    waInbox: [], waSeen: {},
     tombstones: { items: {}, memos: {} },
     digest: null,
     settings: { theme: 'auto', sync: { token: '', gistId: '', lastSync: 0 }, calendarToken: '' },
@@ -262,6 +264,8 @@ function normalize(raw) {
     items,
     memos,
     tombstones,
+    waInbox: Array.isArray(raw.waInbox) ? raw.waInbox : [],
+    waSeen: raw.waSeen || {},
     digest: raw.digest && Array.isArray(raw.digest.items) && raw.digest.generatedAt ? raw.digest : null,
     settings: {
       theme: ['auto', 'light', 'dark'].includes(raw.settings && raw.settings.theme) ? raw.settings.theme : 'auto',
@@ -706,7 +710,13 @@ const renderPlan = mountPlanner({
   commit(message) { save(); renderAll(); scheduleSync(); toast(message); }
 });
 
+const renderWa = initWhatsApp({
+  el, state: () => state, toast, sync: syncNow,
+  commit(message) { save(); renderAll(); scheduleSync(); toast(message); }
+});
+
 function renderAll() {
+  renderWa();
   if (tab === 'plan') renderPlan();
   renderHeader();
   renderChips();
@@ -965,6 +975,7 @@ function docForSync() {
     items: state.items,
     memos: state.memos,
     tombstones: state.tombstones,
+    waSeen: state.waSeen,
     settings: { calendarToken: state.settings.calendarToken || '' },
     updatedAt: Date.now()
   };
@@ -1021,6 +1032,14 @@ async function syncNow(manual = false) {
     if (!state.settings.calendarToken && remote && remote.settings && typeof remote.settings.calendarToken === 'string') {
       state.settings.calendarToken = remote.settings.calendarToken;
     }
+
+    const seen = { ...remote?.waSeen, ...state.waSeen };
+    state.waSeen = Object.fromEntries(Object.entries(seen).filter(([id, at]) =>
+      /^[a-f0-9]{32}$/.test(id) && Number.isFinite(at) && Date.now() - at < 35 * 86400000));
+    try {
+      const notices = JSON.parse(gist.files?.['polyu-whatsapp.json']?.content || '[]');
+      if (Array.isArray(notices)) state.waInbox = notices;
+    } catch { toast('群通知暂时无法读取，已保留上次结果'); }
 
     const digestFile = gist.files && gist.files[DIGEST_FILE];
     if (digestFile && digestFile.content) {
@@ -1086,6 +1105,7 @@ async function connectSync() {
       els.syncGistId.value = gistId;
       toast('已创建私有 Gist');
     }
+    if (state.settings.sync.gistId !== gistId) { state.waInbox = []; state.waSeen = {}; }
     state.settings.sync.gistId = gistId;
     save();
     renderSyncUI();
@@ -1558,6 +1578,7 @@ function consumeSyncHash() {
     return;
   }
   state.settings.sync.token = imported.token;
+  if (state.settings.sync.gistId !== imported.gistId) { state.waInbox = []; state.waSeen = {}; }
   state.settings.sync.gistId = imported.gistId;
   state.settings.sync.lastSync = 0;
   save();

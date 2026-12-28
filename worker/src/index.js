@@ -1,3 +1,4 @@
+import { receiveNotices } from './whatsapp.js';
 import { sendPush, parseSubscription } from './webpush.js';
 import { canvasItemsFromIcs, mergeCanvasItems } from './canvas.js';
 import { blackboardItemsFromIcs, mergeBlackboardItems } from './blackboard.js';
@@ -260,6 +261,8 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get('origin') || '';
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+
+    if (url.pathname === '/whatsapp' && request.method === 'POST') return receiveNotices(request, env);
 
     if (url.pathname === '/health') return json({ ok: true, subscribers: (await listSubs(env)).length });
 
