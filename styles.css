@@ -176,7 +176,7 @@ body[data-tab="mail"] .fab { display: none; }
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 4px;
   margin-bottom: 4px;
@@ -871,3 +871,57 @@ form.sheet-body { padding: 0 20px 20px; }
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Planning uses the existing card, sheet and theme tokens. */
+body[data-tab="plan"] .fab { display:none }
+#view-plan .btn,.planner-sheet .btn { min-height:44px; padding-inline:13px }
+.week-card,.plan-box {
+  margin:12px 0; padding:18px; border:1px solid var(--line);
+  background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow-sm);
+}
+.week-card { background:linear-gradient(148deg,var(--accent-soft),transparent 65%),var(--card) }
+.week-title,.plan-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
+.week-title { color:var(--ink-soft); font-size:13px; font-weight:600 }
+#weekTotal { display:inline-block; font-size:27px; margin:7px 9px 0 0; letter-spacing:-.025em }
+#weekRisk { color:var(--ok) }
+#weekRisk.over,.notice-select { color:var(--accent) }
+#weekStrip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); margin:14px -8px 10px }
+#weekStrip .load-day {
+  padding:9px 0; display:grid; justify-items:center; gap:6px; font-size:12px;
+  background:transparent; border-color:transparent; color:var(--ink-soft);
+}
+#weekStrip .load-day[aria-pressed=true] { background:var(--accent-soft);color:var(--accent);border-color:currentColor }
+.load-day small { font-size:11px }
+.load-meter { position:relative;display:block; height:58px; width:14px; background:var(--bg-soft); border-radius:9px; overflow:hidden }
+.load-meter i { position:absolute; bottom:0; left:0; width:100%; border-radius:9px; background:var(--ok) }
+[data-load="较忙"] i,[data-load="满载"] i {background:var(--warn)}
+[data-load="冲突"] i {background:var(--accent)}
+.plan-caption,#loadNote,#noticeStatus,#planMode,.plan-empty,#draftResult { color:var(--ink-soft); font-size:13px; line-height:1.65 }
+#draftResult:not(:empty) {margin:14px 0;white-space:pre-line;padding:12px;background:var(--card-soft);border-radius:12px}
+#view-plan h3,.planner-sheet h3 { margin:0;color:var(--ink);font-size:17px }
+.plan-empty { padding:12px 0 }
+.plan-actions:has(button:not([hidden])) { margin-top:12px }
+#daySlots button,#savedSlots button {
+  display:block; width:100%; text-align:left; border:none; border-top:1px solid var(--line);
+  padding:12px 0; border-radius:0; overflow-wrap:anywhere; font-weight:500;
+}
+#daySlots button { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px }
+.plan-slot strong { font-size:12px;font-variant-numeric:tabular-nums;color:var(--accent) }
+#daySlots small { color:var(--ink-soft) }
+.planner-sheet .sheet-actions {position:sticky;bottom:0;background:var(--card);z-index:2}
+.planner-sheet .sheet-actions .btn,#parseChat {width:100%}
+#parseChat,#planTasks {margin:14px 0}
+.notice {border-top:1px solid var(--line);padding:14px 0}
+.notice blockquote {margin:8px 0;max-height:120px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card-soft);padding:10px;border-radius:12px;font-size:13px;line-height:1.55}
+.notice-select,.duration-row label {display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px}
+.planner-sheet input[type=checkbox] {accent-color:var(--accent);width:18px;height:18px;margin:0}
+.duration-row,.hours-row {display:grid;align-items:center;gap:9px;border-top:1px solid var(--line);padding:9px 0;font-size:13px}
+.duration-row {grid-template-columns:minmax(0,1fr) auto auto;overflow-wrap:anywhere}
+.hours-row {grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+.planner-sheet .field input,.planner-sheet .field select,.planner-sheet textarea,.planner-sheet input:not([type=checkbox]){
+  width:100%;min-width:0;max-width:100%;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);
+  color:var(--ink);background:var(--card-soft);padding:8px;border-radius:11px
+}
+.planner-sheet input[type=number]:not([type=checkbox]) {width:65px}
+#view-plan :focus-visible,.planner-sheet :focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:365px){.plan-box,.week-card{padding:12px}.planner-sheet .sheet-body{padding-inline:12px}.duration-row{gap:4px}}

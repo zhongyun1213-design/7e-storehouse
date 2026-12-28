@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="styles.css?v=2.8.0-2026-12-02">
+<link rel="stylesheet" href="styles.css?v=2.9.0-2026-12-29">
 </head>
 <body>
 <div class="app">
@@ -41,6 +41,7 @@
     <button type="button" role="tab" id="tab-countdown" aria-selected="true" aria-controls="view-countdown" data-tab="countdown">倒计时</button>
     <button type="button" role="tab" id="tab-memos" aria-selected="false" aria-controls="view-memos" data-tab="memos">备忘<span class="tab-badge" id="memoBadge" hidden></span></button>
     <button type="button" role="tab" id="tab-mail" aria-selected="false" aria-controls="view-mail" data-tab="mail">邮件<span class="tab-dot" id="mailDot" hidden></span></button>
+    <button type="button" role="tab" id="tab-plan" aria-selected="false" aria-controls="view-plan" data-tab="plan">计划</button>
   </nav>
 
   <section class="view" id="view-countdown" role="tabpanel" aria-labelledby="tab-countdown">
@@ -84,7 +85,52 @@
     <p class="section-meta" id="mailMeta"></p>
     <main id="mailList" class="mail-list" aria-live="polite"></main>
   </section>
+  <section class="view" id="view-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <div class="section-head"><h2>七日负荷</h2><button class="btn" id="openChat">导入 WhatsApp</button></div>
+    <section class="week-card">
+      <div class="week-title"><span>七天预计用时</span><span id="weekRisk"></span></div>
+      <strong id="weekTotal"></strong><span id="planMode"></span>
+      <div id="weekStrip" aria-label="选择日期"></div>
+      <div id="loadNote" aria-live="polite"></div>
+    </section>
+    <section class="plan-box">
+      <div class="week-title"><h3>时间沙盘</h3><span id="planCount"></span></div>
+      <p class="plan-caption">未来七天到期的未完成事项，按截止时间先后安排。固定时段计入负荷，其他任务自动避开。</p>
+      <div id="daySlots"></div>
+      <div class="plan-actions"><button id="plusPlan" class="btn">添加事项</button><button class="btn primary" id="openPlan">调整时间与试排</button></div>
+      <div id="draftResult" aria-live="polite"></div>
+      <div class="plan-actions"><button id="dropPlan" class="btn" hidden>取消试排</button><button id="adoptPlan" class="btn primary" hidden>采用安排</button></div>
+    </section>
+    <section class="plan-box"><div class="week-title"><h3>已采用的安排</h3><button class="btn ghost" id="clearPlan" hidden>清除排程</button></div><div id="savedSlots"></div></section>
+  </section>
 </div>
+<dialog id="chatDialog" class="sheet planner-sheet" aria-labelledby="chatTitle">
+ <form id="chatForm">
+  <div class="sheet-head"><h2 id="chatTitle">WhatsApp 通知</h2><button class="btn ghost" type="button" data-close="chatDialog">关闭</button></div>
+  <div class="sheet-body">
+   <p class="plan-caption">原文只在本机识别。勾选后只保存标题和时间，已开启的同步也会带上这些事项。请先删去标题里的私人信息。</p>
+   <label class="field"><span>粘贴消息 · 每条一行</span><textarea id="chatPaste" rows="4" placeholder="AF2111 小组作业明晚 9 点前提交"></textarea></label>
+   <label class="field"><span>或选择 WhatsApp 导出的无媒体聊天（优先读取文件）</span><input type="file" id="chatFile" accept=".txt,.zip,text/plain,application/zip"></label>
+   <label class="field"><span>数字日期顺序</span><select id="chatOrder"><option value="dmy">日 / 月 / 年（香港）</option><option value="mdy">月 / 日 / 年（美国）</option></select></label>
+   <label class="field"><span>只看相关通知（可选，空格分隔，匹配任一）</span><input type="search" id="chatFilter" placeholder="AF2111 组长 考试"></label>
+   <button type="button" id="parseChat" class="btn">识别通知</button>
+   <p id="noticeStatus" role="status"></p><div id="noticeRows"></div>
+  </div>
+  <div class="sheet-actions"><button id="importChat" class="btn primary" hidden>确认加入倒计时</button></div>
+ </form>
+</dialog>
+<dialog id="planDialog" class="sheet planner-sheet" aria-labelledby="planTitle">
+ <form id="planForm">
+  <div class="sheet-head"><h2 id="planTitle">时间沙盘</h2><button type="button" class="btn ghost" data-close="planDialog">取消</button></div>
+  <div class="sheet-body">
+   <h3>预计用时</h3><p class="plan-caption">默认每项 60 分钟。会议或上课请勾选「固定」，其时间将作为开始时间。没有时间的事项按当天结束前完成。</p>
+   <div id="planTasks"></div>
+   <h3>每周可用时段</h3><p class="plan-caption">按设备本地时间，起止相同表示休息。试排后在本机记住每周时段，采用后才会同步任务安排。</p>
+   <div id="planHours"></div>
+  </div>
+  <div class="sheet-actions"><button class="btn primary">预览七天安排</button></div>
+ </form>
+</dialog>
 
 <button class="fab" id="addBtn" type="button" aria-label="添加">
   <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
@@ -272,6 +318,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="qrcode.js"></script>
-<script type="module" src="app.js?v=2.8.0-2026-12-02"></script>
+<script type="module" src="app.js?v=2.9.0-2026-12-29"></script>
 </body>
 </html>

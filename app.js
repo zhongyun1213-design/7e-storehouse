@@ -1,5 +1,6 @@
 'use strict';
 
+import { mountPlanner } from './planner-view.js';
 import { mergeStates } from './sync-core.js';
 import { buildSyncLink, parseSyncHash } from './sync-link.js';
 import { BUILD } from './version.js';
@@ -31,7 +32,7 @@ const els = {
   syncText: $('syncText'),
   settingsBtn: $('settingsBtn'),
   tabs: Array.from(document.querySelectorAll('.tabs button')),
-  views: { countdown: $('view-countdown'), memos: $('view-memos'), mail: $('view-mail') },
+  views: { plan: $('view-plan'), countdown: $('view-countdown'), memos: $('view-memos'), mail: $('view-mail') },
   hero: $('hero'),
   heroPill: $('heroPill'),
   heroNum: $('heroNum'),
@@ -201,6 +202,11 @@ function normalizeItem(raw, index = 0) {
     note: typeof raw.note === 'string' ? raw.note.slice(0, 300) : '',
     time: /^\d{2}:\d{2}$/.test(raw.time || '') ? raw.time : '',
     lead: Number.isFinite(Number(raw.lead)) && Number(raw.lead) >= 0 ? Number(raw.lead) : 30,
+    minutes: Number.isInteger(raw.minutes) && raw.minutes >= 5 && raw.minutes <= 720 ? raw.minutes : 60,
+    fixed: raw.fixed === true,
+    planDue: typeof raw.planDue === 'string' ? raw.planDue : '',
+    slots: Array.isArray(raw.slots) ? raw.slots.filter(s => s && /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+      Number.isInteger(s.start) && Number.isInteger(s.end) && s.start >= 0 && s.end <= 1440 && s.end > s.start) : [],
     canvasUid: typeof raw.canvasUid === 'string' ? raw.canvasUid : '',
     blackboardUid: typeof raw.blackboardUid === 'string' ? raw.blackboardUid : '',
     done: Boolean(raw.done),
@@ -358,6 +364,7 @@ darkQuery.addEventListener('change', () => {
 
 function setTab(next) {
   tab = next;
+  if (next === 'plan') renderPlan();
   document.body.dataset.tab = next;
   for (const btn of els.tabs) {
     const selected = btn.dataset.tab === next;
@@ -694,7 +701,13 @@ function renderSyncUI() {
   }
 }
 
+const renderPlan = mountPlanner({
+  el, items: () => state.items, toast, todayISO, dateFromOffset, dateOf, shortDate, openEditor,
+  commit(message) { save(); renderAll(); scheduleSync(); toast(message); }
+});
+
 function renderAll() {
+  if (tab === 'plan') renderPlan();
   renderHeader();
   renderChips();
   renderCountdown();
@@ -1557,7 +1570,7 @@ function consumeSyncHash() {
 
 /* ---------------- 左右滑动切板块 ---------------- */
 
-const TAB_ORDER = ['countdown', 'memos', 'mail'];
+const TAB_ORDER = ['countdown', 'memos', 'mail', 'plan'];
 let swipeStart = null;
 
 function setupSwipe() {

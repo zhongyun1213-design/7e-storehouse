@@ -1,9 +1,11 @@
-const CACHE = 'polyu-memo-v8';
+const CACHE = 'polyu-memo-v9';
 const ASSETS = [
   './',
   'index.html',
   'styles.css',
   'app.js',
+  'planner-view.js',
+  'planning.js',
   'version.js',
   'sync-core.js',
   'sync-link.js',
